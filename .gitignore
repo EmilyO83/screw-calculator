@@ -1,0 +1,14 @@
+node_modules
+dist
+.DS_Store
+
+# Capacitor / Android build output
+# NOTE: deliberately NOT a bare "android/" rule. A bare rule silently excludes
+# native source from builds and uploads (green build, dead app).
+android/app/build
+android/build
+android/.gradle
+android/local.properties
+android/app/src/main/assets/public
+android/capacitor-cordova-android-plugins
+*.apk

@@ -1,0 +1,11 @@
+{
+  "appId": "life.differentdrums.screwcalc",
+  "appName": "Screw Calculator",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
