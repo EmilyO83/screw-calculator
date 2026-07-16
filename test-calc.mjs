@@ -55,6 +55,26 @@ ok('warns about edges', /eaves|verge|corner/i.test(job('roofing').calc({
   sheetCount: 8, sheetLength: 3000, purlinSpacing: 1200, fixingsPerPurlin: 3,
 }).warn), true);
 
+console.log('\n=== STUD WALL (incl. noggins) ===');
+// 4m wall @400mm -> floor(4000/400)+1 = 11 studs. Plates: 11*2 = 22 junctions.
+// Bays: 10. 1 row of noggins = 10 noggins, both ends = 20 junctions.
+// 42 junctions x 2 screws = 84.
+ok('4m @400mm, 1 noggin row', run('stud-wall', {
+  wallLength: 4000, studCentres: 400, nogginRows: 1, screwsPerJunction: 2, timberThickness: 47,
+}).screws, 84);
+
+// No noggins = plates only: 22 junctions x 2 = 44. (This was the old, wrong answer.)
+ok('same wall, no noggins', run('stud-wall', {
+  wallLength: 4000, studCentres: 400, nogginRows: 0, screwsPerJunction: 2, timberThickness: 47,
+}).screws, 44);
+
+// 2 rows: 22 + (10*2 noggins * 2 ends = 40) = 62 junctions x 2 = 124.
+ok('same wall, 2 noggin rows', run('stud-wall', {
+  wallLength: 4000, studCentres: 400, nogginRows: 2, screwsPerJunction: 2, timberThickness: 47,
+}).screws, 124);
+
+console.log('   (v1 shipped 44 for this wall - noggins were missing entirely)');
+
 console.log('\n=== METAL TO METAL (must not invent point sizes) ===');
 ok('no spec invented', run('metal-to-metal', { runLength: 6000, spacing: 500, rows: 1 }).spec, null);
 

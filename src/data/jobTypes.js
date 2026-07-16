@@ -170,26 +170,38 @@ export const JOB_TYPES = [
     id: 'stud-wall',
     name: 'Stud wall',
     icon: '🔨',
-    blurb: 'Timber frame, stud to plate.',
+    blurb: 'Studs, plates and noggins.',
     inputs: [
       { key: 'wallLength', label: 'Wall length', scale: 'long', default: 4 },
       { key: 'studCentres', label: 'Stud centres', scale: 'short', default: 400 },
+      { key: 'nogginRows', label: 'Rows of noggins', scale: 'count', default: 1 },
       { key: 'screwsPerJunction', label: 'Screws per junction', scale: 'count', default: 2 },
       { key: 'timberThickness', label: 'Timber thickness', scale: 'short', default: 47 },
     ],
-    calc({ wallLength, studCentres, screwsPerJunction, timberThickness }) {
+    calc({ wallLength, studCentres, nogginRows, screwsPerJunction, timberThickness }) {
       const studs = Math.floor(wallLength / studCentres) + 1;
-      const junctions = studs * 2; // top plate and bottom plate
+      const plateJunctions = studs * 2; // top plate and bottom plate
+
+      // Noggins sit in the gaps BETWEEN studs, so one fewer than the stud count
+      // per row, and each one is fixed at both ends.
+      const bays = Math.max(0, studs - 1);
+      const noggins = bays * Math.max(0, nogginRows);
+      const nogginJunctions = noggins * 2;
+
+      const junctions = plateJunctions + nogginJunctions;
       const dia = 5.0;
       return {
         screws: junctions * screwsPerJunction,
         spec: { dia, len: lengthRule(timberThickness, dia), note: 'Structural timber screw' },
         workings: [
           `${studs} studs at ${studCentres}mm`,
-          `${junctions} junctions (top + bottom plate)`,
-          `x ${screwsPerJunction} screws each`,
+          `${plateJunctions} plate junctions (top + bottom)`,
+          ...(noggins > 0
+            ? [`${noggins} noggins across ${bays} bays x ${nogginRows} row(s), fixed both ends = ${nogginJunctions}`]
+            : ['no noggins']),
+          `${junctions} junctions x ${screwsPerJunction} screws each`,
         ],
-        why: 'Studs along the wall, fixed top and bottom.',
+        why: 'Studs fixed top and bottom, plus the noggins between them. Noggins go in the gaps, so there is one fewer per row than there are studs, and each gets fixed at both ends.',
         warn: 'If this wall is structural, the fixing schedule comes from the engineer. This is a count, not a spec.',
       };
     },
