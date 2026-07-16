@@ -170,38 +170,90 @@ export const JOB_TYPES = [
     id: 'stud-wall',
     name: 'Stud wall',
     icon: '🔨',
-    blurb: 'Studs, plates and noggins.',
+    blurb: 'Frame and boards, one wall.',
+    // Length and height once, then both halves of the job come out together:
+    // the frame you screw up, and the boards you screw onto it.
     inputs: [
       { key: 'wallLength', label: 'Wall length', scale: 'long', default: 4 },
+      { key: 'wallHeight', label: 'Wall height', scale: 'long', default: 2.4 },
       { key: 'studCentres', label: 'Stud centres', scale: 'short', default: 400 },
-      { key: 'nogginRows', label: 'Rows of noggins', scale: 'count', default: 1 },
-      { key: 'screwsPerJunction', label: 'Screws per junction', scale: 'count', default: 2 },
+      { key: 'screwsPerJunction', label: 'Screws per frame junction', scale: 'count', default: 2 },
       { key: 'timberThickness', label: 'Timber thickness', scale: 'short', default: 47 },
+      { key: 'boardSides', label: 'Boarded sides (0, 1 or 2)', scale: 'count', default: 2 },
+      { key: 'boardSpacing', label: 'Board screw spacing', scale: 'short', default: 300 },
+      { key: 'boardThickness', label: 'Board thickness', scale: 'short', default: 12.5 },
     ],
-    calc({ wallLength, studCentres, nogginRows, screwsPerJunction, timberThickness }) {
+    calc({
+      wallLength, wallHeight, studCentres, screwsPerJunction, timberThickness,
+      boardSides, boardSpacing, boardThickness,
+    }) {
+      // ---- frame ----
       const studs = Math.floor(wallLength / studCentres) + 1;
       const plateJunctions = studs * 2; // top plate and bottom plate
 
-      // Noggins sit in the gaps BETWEEN studs, so one fewer than the stud count
-      // per row, and each one is fixed at both ends.
+      // Noggin rows come off the height rather than being guessed: roughly one
+      // row per 1.2m of wall, which lands on 1 row for a 2.4m wall and 2 for 3m.
+      const nogginRows = Math.max(1, Math.round(wallHeight / 1200) - 1);
+
+      // Noggins sit in the bays BETWEEN studs, so one fewer per row than there
+      // are studs, and each is fixed at both ends.
       const bays = Math.max(0, studs - 1);
-      const noggins = bays * Math.max(0, nogginRows);
+      const noggins = bays * nogginRows;
       const nogginJunctions = noggins * 2;
 
       const junctions = plateJunctions + nogginJunctions;
-      const dia = 5.0;
+      const frameDia = 5.0;
+      const frameScrews = junctions * screwsPerJunction;
+
+      // ---- boards ----
+      // Board screws land on timber only, so they follow the frame: down every
+      // stud line, AND along every noggin row. More noggins = more board screws.
+      const sides = Math.min(2, Math.max(0, Math.round(boardSides)));
+      const perStudLine = Math.floor(wallHeight / boardSpacing) + 1;
+      const studLineScrews = studs * perStudLine;
+
+      // Along a noggin row the screws land in the bays between the studs; the
+      // stud crossings are already counted in the vertical lines above, so they
+      // are not counted twice.
+      const perNogginRun = Math.max(0, Math.floor(studCentres / boardSpacing));
+      const nogginRowScrews = bays * perNogginRun * nogginRows;
+
+      const boardPerSide = studLineScrews + nogginRowScrews;
+      const boardDia = 3.5;
+      const boardScrews = boardPerSide * sides;
+
+      const parts = [
+        {
+          label: 'Frame',
+          screws: frameScrews,
+          spec: { dia: frameDia, len: lengthRule(timberThickness, frameDia), note: 'Structural timber screw' },
+          workings: [
+            `${studs} studs at ${studCentres}mm`,
+            `${plateJunctions} plate junctions (top + bottom)`,
+            `${noggins} noggins across ${bays} bays x ${nogginRows} row(s), fixed both ends = ${nogginJunctions}`,
+            `${junctions} junctions x ${screwsPerJunction} screws each`,
+          ],
+        },
+      ];
+
+      if (sides > 0) {
+        parts.push({
+          label: sides === 2 ? 'Boards (both sides)' : 'Boards (one side)',
+          screws: boardScrews,
+          spec: { dia: boardDia, len: lengthRule(boardThickness, boardDia), note: 'Drywall screw, bugle head' },
+          workings: [
+            `${studs} stud lines, ~${perStudLine} screws down each at ${boardSpacing}mm = ${studLineScrews}`,
+            ...(nogginRowScrews > 0
+              ? [`${nogginRows} noggin row(s), ~${perNogginRun} screws per bay across ${bays} bays = ${nogginRowScrews}`]
+              : []),
+            `${boardPerSide} per side x ${sides} side(s)`,
+          ],
+        });
+      }
+
       return {
-        screws: junctions * screwsPerJunction,
-        spec: { dia, len: lengthRule(timberThickness, dia), note: 'Structural timber screw' },
-        workings: [
-          `${studs} studs at ${studCentres}mm`,
-          `${plateJunctions} plate junctions (top + bottom)`,
-          ...(noggins > 0
-            ? [`${noggins} noggins across ${bays} bays x ${nogginRows} row(s), fixed both ends = ${nogginJunctions}`]
-            : ['no noggins']),
-          `${junctions} junctions x ${screwsPerJunction} screws each`,
-        ],
-        why: 'Studs fixed top and bottom, plus the noggins between them. Noggins go in the gaps, so there is one fewer per row than there are studs, and each gets fixed at both ends.',
+        parts,
+        why: 'Two different screws for one wall, so they are counted separately. The frame is studs into plates plus noggins between the studs (noggins go in the gaps, so one fewer per row than there are studs, fixed both ends). The boards then screw onto every stud line. Noggin rows come off the wall height.',
         warn: 'If this wall is structural, the fixing schedule comes from the engineer. This is a count, not a spec.',
       };
     },

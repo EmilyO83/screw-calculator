@@ -135,10 +135,26 @@ function renderJob(job) {
     const r = runJob(job, norm, { wastePct: state.wastePct, boxSize: box });
     const sl = specLine(r.spec, state.system);
 
-    out = `
-      <div class="result">
-        <div class="big">${r.withWaste.toLocaleString()}<span>screws</span></div>
-        <div class="sub">${r.screws.toLocaleString()} needed + ${r.wastePct}% spare</div>
+    const body = r.parts.length
+      ? r.parts.map((p) => {
+          const psl = specLine(p.spec, state.system);
+          return `
+            <div class="part">
+              <div class="part-hd">
+                <span class="part-nm">${esc(p.label)}</span>
+                <span class="part-n">${p.withWaste.toLocaleString()}</span>
+              </div>
+              <div class="rows">
+                <div class="row"><span class="k">Buy</span><span class="v">${p.boxes} x ${p.boxSize} box${p.boxes > 1 ? 'es' : ''}</span></div>
+                ${psl ? `<div class="row"><span class="k">Screw</span><span class="v">${esc(psl)}</span></div>` : ''}
+              </div>
+              ${state.mode === 'diy' && p.workings.length ? `
+                <div class="workings"><ul>${p.workings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>
+              ` : ''}
+            </div>
+          `;
+        }).join('')
+      : `
         <div class="rows">
           <div class="row"><span class="k">Buy</span><span class="v">${r.boxes} x ${box} box${r.boxes > 1 ? 'es' : ''}</span></div>
           ${sl ? `<div class="row"><span class="k">Screw</span><span class="v">${esc(sl)}</span></div>` : ''}
@@ -147,6 +163,13 @@ function renderJob(job) {
         ${state.mode === 'diy' && r.workings.length ? `
           <div class="workings"><ul>${r.workings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>
         ` : ''}
+      `;
+
+    out = `
+      <div class="result">
+        <div class="big">${r.withWaste.toLocaleString()}<span>screws${r.parts.length ? ' in total' : ''}</span></div>
+        <div class="sub">${r.screws.toLocaleString()} needed + ${r.wastePct}% spare${r.parts.length > 1 ? `, ${r.parts.length} types` : ''}</div>
+        ${body}
         ${state.mode === 'diy' && r.why ? `<div class="why">${esc(r.why)}</div>` : ''}
         ${r.warn ? `<div class="warn">${esc(r.warn)}</div>` : ''}
       </div>

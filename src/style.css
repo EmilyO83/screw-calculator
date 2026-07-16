@@ -164,6 +164,29 @@ html, body {
 .row .k { color: var(--dim); }
 .row .v { font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
 
+/* one wall, more than one kind of screw */
+.part {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.part-hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.part-nm { font-weight: 650; font-size: 15px; }
+.part-n {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.part .rows { margin-top: 8px; border-top: 0; padding-top: 0; }
+.part .workings { margin-top: 8px; padding-top: 8px; }
+
 .workings { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .workings li { color: var(--dim); font-size: 14px; margin: 3px 0; }
 .workings ul { margin: 0; padding-left: 18px; }
